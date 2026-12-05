@@ -14,17 +14,4 @@ test:
 
 production:
   <<: *default
-  database: <%=
-    if ENV["AWS_BUCKET"].present? || ENV["LITEBUCKET_BUCKET"].present? || ENV["S3_BUCKET"].present? || ENV["FILESYSTEM_BUCKET"].present?
-      LiteBucket.database_uri(
-        ENV.fetch("LITEBUCKET_PREFIX", "rails-demo/primary"),
-        sync: ENV.fetch("LITEBUCKET_SYNC_MODE", "batched").to_sym,
-        flush_ms: ENV.fetch("LITEBUCKET_FLUSH_MS", "100").to_i,
-        disk_cache_mb: ENV.fetch("LITEBUCKET_DISK_CACHE_MB", "64").to_i,
-        compact_every: ENV.fetch("LITEBUCKET_COMPACT_EVERY", "16").to_i,
-        retain_txids: ENV.fetch("LITEBUCKET_RETAIN_TXIDS", "32").to_i
-      )
-    else
-      "storage/production.sqlite3"
-    end
-  %>
+  database: <%= LiteBucket.database_uri_from_env(ENV.fetch("LITEBUCKET_PREFIX", "rails-demo/primary")) %>
