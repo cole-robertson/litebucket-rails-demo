@@ -86,6 +86,26 @@ GEM
       public_suffix (>= 2.0.2, < 8.0)
     ast (2.4.3)
     authentication-zero (4.0.3)
+    aws-eventstream (1.4.1)
+    aws-partitions (1.1316.0)
+    aws-sdk-core (3.274.0)
+      aws-eventstream (~> 1, >= 1.4.1)
+      aws-partitions (~> 1, >= 1.992.0)
+      aws-sigv4 (~> 1.9)
+      base64
+      bigdecimal
+      jmespath (~> 1, >= 1.6.1)
+      logger
+      rexml (~> 3.4, >= 3.4.2)
+    aws-sdk-kms (1.146.0)
+      aws-sdk-core (~> 3, >= 3.274.0)
+      aws-sigv4 (~> 1.5)
+    aws-sdk-s3 (1.247.0)
+      aws-sdk-core (~> 3, >= 3.274.0)
+      aws-sdk-kms (~> 1)
+      aws-sigv4 (~> 1.5)
+    aws-sigv4 (1.12.1)
+      aws-eventstream (~> 1, >= 1.0.2)
     base64 (0.3.0)
     bcrypt (3.1.21)
     bcrypt_pbkdf (1.1.2)
@@ -148,6 +168,7 @@ GEM
     jbuilder (2.14.1)
       actionview (>= 7.0.0)
       activesupport (>= 7.0.0)
+    jmespath (1.6.2)
     js-routes (2.3.6)
       railties (>= 5)
       sorbet-runtime
@@ -393,6 +414,7 @@ PLATFORMS
 
 DEPENDENCIES
   authentication-zero
+  aws-sdk-s3
   bcrypt (~> 3.1.7)
   bootsnap
   brakeman

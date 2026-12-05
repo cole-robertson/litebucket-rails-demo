@@ -10,6 +10,8 @@ gem "propshaft"
 gem "sqlite3", ">= 2.1"
 # LiteBucket: local-speed SQLite in RAM & ephemeral NVMe, backed durably by R2/S3
 gem "litebucket", path: "vendor/gems/litebucket"
+# Required by Laravel Cloud pre-deploy check when an Object Storage bucket is attached to a Rails app
+gem "aws-sdk-s3", require: false
 # Use the Puma web server [https://github.com/puma/puma]
 gem "puma", ">= 5.0"
 # Build JSON APIs with ease [https://github.com/rails/jbuilder]
