@@ -230,9 +230,81 @@ module LiteBucket
       flushed
     end
 
+    # Check whether a LiteBucket database exists under `prefix` in S3/R2 (using the warm shared
+    # Rust HTTP/TLS pool) and prefetch `manifest.json` + `ltx/` listing for a zero-RTT handoff
+    # into the immediately-following SQLite open.
+    def prefix_exists?(prefix)
+      register!(required: true)
+      fn = fiddle_prefix_exists_fn
+      raise "liblitebucket does not export litebucket_prefix_exists (upgrade liblitebucket.so)" unless fn
+
+      rc = fn.call(Fiddle::Pointer[prefix.to_s])
+      raise "LiteBucket.prefix_exists?(#{prefix.inspect}) failed (check S3/R2 credentials)" if rc < 0
+
+      rc == 1
+    end
+
+    # Check whether a tenant database exists under `template` (default `"tenants/%{tenant}/main"`),
+    # enforcing `sanitize_tenant_id` first and prefetching its Wave 1 index for zero-RTT open.
+    def tenant_exists?(tenant, template: "tenants/%{tenant}/main")
+      clean = sanitize_tenant_id(tenant)
+      prefix_exists?(render_tenant_prefix(template, clean))
+    end
+
+    # Permanently shred every LTX, snapshot, manifest, and write-lock object under `prefix` in
+    # S3/R2 (GDPR tenant offboarding). Returns the number of deleted objects.
+    def shred_prefix!(prefix)
+      register!(required: true)
+      fn = fiddle_shred_prefix_fn
+      raise "liblitebucket does not export litebucket_shred_prefix (upgrade liblitebucket.so)" unless fn
+
+      deleted = fn.call(Fiddle::Pointer[prefix.to_s])
+      raise "LiteBucket.shred_prefix!(#{prefix.inspect}) failed" if deleted < 0
+
+      deleted
+    end
+
+    # GDPR-shred a tenant database under `template` (default `"tenants/%{tenant}/main"`),
+    # enforcing `sanitize_tenant_id` first. Returns the number of deleted S3/R2 objects.
+    def shred_tenant!(tenant, template: "tenants/%{tenant}/main")
+      clean = sanitize_tenant_id(tenant)
+      shred_prefix!(render_tenant_prefix(template, clean))
+    end
+
     # Force an immediate S3/R2 durability barrier (`PRAGMA litebucket_flush`) on the given connection.
     def flush!(connection = default_connection)
       exec_pragma(connection, "PRAGMA litebucket_flush;")
+    end
+
+    # Flush staged writes for `prefix` (or all open DBs when `nil`) WITHOUT releasing the
+    # active write lease. Returns the highest committed `txid` (or nil if unsupported).
+    def flush_staged!(prefix = nil)
+      return nil unless @loaded
+
+      fn = fiddle_flush_staged_fn
+      return nil unless fn
+
+      ptr = prefix ? Fiddle::Pointer[prefix.to_s] : Fiddle::NULL
+      txid = fn.call(ptr)
+      txid >= 0 ? txid : nil
+    rescue StandardError
+      nil
+    end
+
+    # Synchronously catch up open read-replica DB(s) matching `prefix` (or all open DBs when `nil`)
+    # from S3/R2 so immediately-following reads see remote commits (read-your-writes after
+    # horizontal write forwarding!). Returns the highest observed `txid` (or nil if unsupported).
+    def catch_up_prefix!(prefix = nil)
+      return nil unless @loaded
+
+      fn = fiddle_catch_up_prefix_fn
+      return nil unless fn
+
+      ptr = prefix ? Fiddle::Pointer[prefix.to_s] : Fiddle::NULL
+      txid = fn.call(ptr)
+      txid >= 0 ? txid : nil
+    rescue StandardError
+      nil
     end
 
     # Flush all open LiteBucket DBs in-process AND release distributed write leases cleanly
@@ -388,6 +460,66 @@ module LiteBucket
       rescue StandardError
         nil
       end
+    end
+
+    def fiddle_prefix_exists_fn
+      return @fiddle_prefix_exists_fn if defined?(@fiddle_prefix_exists_fn)
+
+      @fiddle_prefix_exists_fn = begin
+        return nil unless fiddle_handle
+
+        sym = fiddle_handle["litebucket_prefix_exists"]
+        Fiddle::Function.new(sym, [Fiddle::TYPE_VOIDP], Fiddle::TYPE_INT)
+      rescue StandardError
+        nil
+      end
+    end
+
+    def fiddle_shred_prefix_fn
+      return @fiddle_shred_prefix_fn if defined?(@fiddle_shred_prefix_fn)
+
+      @fiddle_shred_prefix_fn = begin
+        return nil unless fiddle_handle
+
+        sym = fiddle_handle["litebucket_shred_prefix"]
+        Fiddle::Function.new(sym, [Fiddle::TYPE_VOIDP], Fiddle::TYPE_SSIZE_T)
+      rescue StandardError
+        nil
+      end
+    end
+
+    def fiddle_flush_staged_fn
+      return @fiddle_flush_staged_fn if defined?(@fiddle_flush_staged_fn)
+
+      @fiddle_flush_staged_fn = begin
+        return nil unless fiddle_handle
+
+        sym = fiddle_handle["litebucket_flush_staged"]
+        Fiddle::Function.new(sym, [Fiddle::TYPE_VOIDP], Fiddle::TYPE_LONG_LONG)
+      rescue StandardError
+        nil
+      end
+    end
+
+    def fiddle_catch_up_prefix_fn
+      return @fiddle_catch_up_prefix_fn if defined?(@fiddle_catch_up_prefix_fn)
+
+      @fiddle_catch_up_prefix_fn = begin
+        return nil unless fiddle_handle
+
+        sym = fiddle_handle["litebucket_catch_up_prefix"]
+        Fiddle::Function.new(sym, [Fiddle::TYPE_VOIDP], Fiddle::TYPE_LONG_LONG)
+      rescue StandardError
+        nil
+      end
+    end
+
+    def render_tenant_prefix(template, clean_tenant)
+      unless template.include?("%{tenant}") || template.include?("{tenant}")
+        raise ArgumentError, "tenant prefix template must include `%{tenant}` or `{tenant}`"
+      end
+
+      template.gsub("%{tenant}", clean_tenant).gsub("{tenant}", clean_tenant)
     end
 
     def flush_all_active_record_via_pragma!
