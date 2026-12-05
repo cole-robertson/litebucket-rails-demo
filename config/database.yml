@@ -21,7 +21,7 @@ production:
         sync: ENV.fetch("LITEBUCKET_SYNC_MODE", "batched").to_sym,
         flush_ms: ENV.fetch("LITEBUCKET_FLUSH_MS", "100").to_i,
         disk_cache_mb: ENV.fetch("LITEBUCKET_DISK_CACHE_MB", "64").to_i,
-        compact_every: ENV.fetch("LITEBUCKET_COMPACT_EVERY", "64").to_i,
+        compact_every: ENV.fetch("LITEBUCKET_COMPACT_EVERY", "16").to_i,
         retain_txids: ENV.fetch("LITEBUCKET_RETAIN_TXIDS", "32").to_i
       )
     else

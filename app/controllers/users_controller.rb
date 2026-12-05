@@ -3,12 +3,21 @@
 class UsersController < InertiaController
   skip_before_action :authenticate, only: %i[new create]
   before_action :require_no_authentication, only: %i[new create]
+  rate_limit to: 10,
+    within: 1.minute,
+    only: :create,
+    with: -> { redirect_to sign_up_path, alert: "Too many sign-up attempts. Try again in a moment." }
 
   def new
     @user = User.new
   end
 
   def create
+    max_users = ENV.fetch("DEMO_MAX_USERS", "100").to_i
+    if User.count >= max_users
+      return redirect_to sign_up_path, alert: "Demo user limit reached (#{max_users} accounts max in this ephemeral sandbox)."
+    end
+
     @user = User.new(user_params)
 
     if @user.save

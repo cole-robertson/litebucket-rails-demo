@@ -1,7 +1,17 @@
 # frozen_string_literal: true
 
 class NotesController < InertiaController
+  rate_limit to: 30,
+    within: 1.minute,
+    only: %i[create destroy],
+    with: -> { redirect_to dashboard_path, alert: "Rate limit exceeded. Try again in a moment." }
+
   def create
+    max_notes = ENV.fetch("DEMO_MAX_NOTES", "100").to_i
+    if Note.count >= max_notes
+      return redirect_to dashboard_path, alert: "Demo limit reached (#{max_notes} notes max in this ephemeral sandbox)."
+    end
+
     durable = ActiveModel::Type::Boolean.new.cast(params[:durable]) == true
     attrs = {
       title: params[:title],

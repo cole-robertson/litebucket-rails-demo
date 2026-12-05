@@ -2,6 +2,11 @@
 
 module Api
   class NotesController < BaseController
+    rate_limit to: 30,
+      within: 1.minute,
+      only: %i[create destroy],
+      with: -> { render json: {error: "Rate limit exceeded (30 requests/minute)."}, status: :too_many_requests }
+
     def index
       t0 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       notes = Note.recent.limit(100).map { |n| serialize_note(n) }
@@ -15,6 +20,13 @@ module Api
     end
 
     def create
+      max_notes = ENV.fetch("DEMO_MAX_NOTES", "100").to_i
+      if Note.count >= max_notes
+        return render json: {
+          error: "Demo limit reached (#{max_notes} notes max in this ephemeral sandbox)."
+        }, status: :unprocessable_entity
+      end
+
       durable = ActiveModel::Type::Boolean.new.cast(params[:durable]) == true
       t0 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
 

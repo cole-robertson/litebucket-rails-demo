@@ -5,6 +5,11 @@ require "socket"
 
 module Api
   class StatusController < BaseController
+    rate_limit to: 10,
+      within: 1.minute,
+      only: :flush,
+      with: -> { render json: {error: "Flush rate limit exceeded (10 requests/minute)."}, status: :too_many_requests }
+
     def show
       t0 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       conn = ActiveRecord::Base.connection
