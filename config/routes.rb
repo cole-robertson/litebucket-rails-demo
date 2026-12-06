@@ -27,10 +27,11 @@ Rails.application.routes.draw do
 
   namespace :api do
     get :status, to: "status#show"
+    get :doctor, to: "status#doctor"
     post :flush, to: "status#flush"
     resources :notes, only: [:index, :create, :destroy]
   end
-  get :metrics, to: "api/status#metrics"
+  mount LiteBucket::MetricsEndpoint => "/metrics"
 
   root "home#index"
 

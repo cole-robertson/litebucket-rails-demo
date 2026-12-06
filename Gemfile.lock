@@ -1,7 +1,7 @@
 PATH
   remote: vendor/gems/litebucket
   specs:
-    litebucket (0.1.0)
+    litebucket (0.2.0)
       fiddle
       sqlite3 (>= 2.0)
 

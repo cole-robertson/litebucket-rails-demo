@@ -36,6 +36,10 @@ bind "tcp://[::]:#{ENV.fetch("PORT", 3000)}"
 # Allow puma to be restarted by `bin/rails restart` command.
 plugin :tmp_restart
 
+# Built-in LiteBucket Puma plugin: auto-flushes staged writes & releases write leases on
+# before_fork (clustered Puma) and graceful worker/server shutdown (SIGTERM).
+plugin :litebucket
+
 # Specify the PID file. Defaults to tmp/pids/server.pid in development.
 # In other environments, only set the PID file if requested.
 pidfile ENV["PIDFILE"] if ENV["PIDFILE"]

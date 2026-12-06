@@ -7,8 +7,8 @@ module Api
   class StatusController < BaseController
     rate_limit to: 10,
       within: 1.minute,
-      only: :flush,
-      with: -> { render json: {error: "Flush rate limit exceeded (10 requests/minute)."}, status: :too_many_requests }
+      only: %i[flush doctor],
+      with: -> { render json: {error: "Rate limit exceeded (10 requests/minute)."}, status: :too_many_requests }
 
     def show
       t0 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
@@ -31,10 +31,12 @@ module Api
         hostname: Socket.gethostname,
         pid: Process.pid,
         ruby_version: RUBY_VERSION,
+        yjit_enabled: defined?(RubyVM::YJIT) ? RubyVM::YJIT.enabled? : false,
         platform: RbConfig::CONFIG["arch"],
         rails_env: Rails.env,
         read_ms: read_ms,
         litebucket: {
+          gem_version: LiteBucket::VERSION,
           loaded: LiteBucket.loaded?,
           loaded_path: LiteBucket.loaded_path,
           database_uri: db_uri,
@@ -49,6 +51,11 @@ module Api
         },
         latest_notes: latest
       }
+    end
+
+    def doctor
+      report = LiteBucket.doctor
+      render json: report, status: (report["ok"] ? :ok : :service_unavailable)
     end
 
     def flush
