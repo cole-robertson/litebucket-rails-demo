@@ -39,6 +39,7 @@ module Api
           gem_version: LiteBucket::VERSION,
           loaded: LiteBucket.loaded?,
           loaded_path: LiteBucket.loaded_path,
+          draining: LiteBucket.draining?,
           database_uri: db_uri,
           integrity_check: integrity,
           journal_mode: journal_mode,
