@@ -185,13 +185,13 @@ GEM
     letter_opener (1.10.0)
       launchy (>= 2.2, < 4)
     lint_roller (1.1.0)
-    litebucket (0.2.1)
+    litebucket (0.2.2)
       fiddle
       sqlite3 (>= 2.0)
-    litebucket (0.2.1-aarch64-linux)
+    litebucket (0.2.2-aarch64-linux)
       fiddle
       sqlite3 (>= 2.0)
-    litebucket (0.2.1-x86_64-linux)
+    litebucket (0.2.2-x86_64-linux)
       fiddle
       sqlite3 (>= 2.0)
     logger (1.7.0)
