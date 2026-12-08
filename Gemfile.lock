@@ -190,13 +190,13 @@ GEM
     letter_opener (1.10.0)
       launchy (>= 2.2, < 4)
     lint_roller (1.1.0)
-    litebucket (0.2.16)
+    litebucket (0.3.0)
       ffi (~> 1.17)
       sqlite3 (>= 2.0)
-    litebucket (0.2.16-aarch64-linux)
+    litebucket (0.3.0-aarch64-linux)
       ffi (~> 1.17)
       sqlite3 (>= 2.0)
-    litebucket (0.2.16-x86_64-linux)
+    litebucket (0.3.0-x86_64-linux)
       ffi (~> 1.17)
       sqlite3 (>= 2.0)
     logger (1.7.0)
@@ -435,7 +435,7 @@ DEPENDENCIES
   js-routes
   kamal
   letter_opener
-  litebucket (~> 0.2.16)
+  litebucket (~> 0.3.0)
   propshaft
   puma (>= 5.0)
   rails (~> 8.1.1)

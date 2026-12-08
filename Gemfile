@@ -9,7 +9,7 @@ gem "propshaft"
 # Use sqlite3 as the database for Active Record
 gem "sqlite3", ">= 2.1"
 # LiteBucket: local-speed SQLite in RAM & ephemeral NVMe, backed durably by R2/S3
-gem "litebucket", "~> 0.2.16"
+gem "litebucket", "~> 0.3.0"
 # Required by Laravel Cloud pre-deploy check when an Object Storage bucket is attached to a Rails app
 gem "aws-sdk-s3", require: false
 # Use the Puma web server [https://github.com/puma/puma]
